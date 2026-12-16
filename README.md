@@ -9,7 +9,7 @@
 
 *Real-time BTC price ticker — static web app + Android APK, no server, no dependencies.*
 
-<img src="docs/hero.png" width="720" alt="BTC Ticker showing the live Bitcoin price, 24-hour range, candlestick chart and CDC strip">
+<img src="docs/hero.png" width="720" alt="BTC Ticker showing the live Bitcoin price, candlestick chart and CDC strip">
 
 *Works as a dedicated Bitcoin dashboard or always-on Bitcoin clock — mount any screen, open the browser, done.*
 
@@ -90,7 +90,7 @@ A failed request is retried after 1s, 2s, 4s … up to 60s.
 Every row can be switched off in settings, and the chart grows into the space.
 
 - **Price** is rounded to whole dollars. Its size is worked out from the number of digits (the font is fixed-width), so it never clips. *Large price* doubles it and drops the 24h change.
-- **Range bar** shows where the price sits between the 24h low and high.
+- **Range bar** shows where the price sits between the 24h low and high. Off by default.
 - **Feed status** is judged against the fetch interval: `LIVE` up to 2 intervals + 3s, then `STALE 45S` in amber, and red after 4 intervals + 30s.
 - **LOAD / HEAP / STORE** are the page's own busy time, JavaScript memory (Chromium only) and browser storage. A browser can't read the machine's real CPU or RAM.
 - `F` or the footer button toggles fullscreen.

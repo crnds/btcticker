@@ -32,7 +32,7 @@
 
     { key: 'showPrice', group: 'Show on screen', label: 'Price', desc: 'The live price and 24h change.', options: OFF_ON, def: 1 },
     { key: 'chartBar', group: 'Show on screen', label: 'Chart selector', desc: 'Candle size and time range buttons above the chart.', options: OFF_ON, def: 1 },
-    { key: 'rangeBar', group: 'Show on screen', label: 'Range bar', desc: 'Where the price sits between the 24h low and high.', options: OFF_ON, def: 1 },
+    { key: 'rangeBar', group: 'Show on screen', label: 'Range bar', desc: 'Where the price sits between the 24h low and high.', options: OFF_ON, def: 0 },
     { key: 'cdcStrip', group: 'Show on screen', label: 'CDC strip', desc: '30-day trend bars under the chart.', options: OFF_ON, def: 1 },
     { key: 'showClock', group: 'Show on screen', label: 'Clock', desc: 'Bangkok time in the top bar.', options: OFF_ON, def: 1 },
     { key: 'showDate', group: 'Show on screen', label: 'Date', desc: 'Date in the top bar.', options: OFF_ON, def: 1 },
