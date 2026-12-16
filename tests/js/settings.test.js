@@ -7,6 +7,13 @@ const S = BTC.settings;
 const label = (st, key) => S.ROWS.find(r => r.key === key).options[st[key]];
 const pair = st => `${label(st, 'candleIv')}/${label(st, 'range')}`;
 
+test('display defaults: full brightness, no night shift, range bar off', () => {
+  const st = S.defaults();
+  assert.equal(S.value(st, 'bri'), 1);
+  assert.equal(S.value(st, 'nightShift'), 0);
+  assert.equal(st.rangeBar, 0);
+});
+
 test('defaults match the firmware: 5m candles over 24h', () => {
   assert.equal(pair(S.defaults()), '5m/24h');
   assert.equal(S.visibleCount(S.defaults()), 288);
