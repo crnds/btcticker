@@ -38,36 +38,33 @@ Enable **Install unknown apps** in Android Settings, then open the APK to instal
 ## How It Works
 
 ```
-Exchange WebSocket ──► app.js (browser) ──► requestAnimationFrame ──► DOM
- live trade stream       parses price +        batches writes at
- ~100ms updates          24hr % change         1/s max
+price API (REST) ── every 1s–5m ──► app.js ──► price, 24h chip, range bar
+                                      │
+                                      ▼
+Binance klines ── start / gaps ──► candles.js ──► chart.js (canvas)
 ```
 
-The browser connects directly to the selected exchange's public WebSocket stream. Price snapshots are saved to `localStorage` every 10 minutes and pruned to a rolling 24 hr window — the last known price renders instantly on load before the socket connects.
+The page layout, chart and settings are a port of the BTC app from the ESP32 "CYD" firmware. The browser polls the selected exchange's public API and builds the current candle from those prices. Candle history always comes from Binance, whichever price source is selected: 288 candles at startup, and only the missing ones after an outage or sleep. Each time a candle closes, the official one is fetched to replace the sampled one.
 
-The CDC Action Zone strip reads 30 days of daily OHLC data and renders a colour-coded EMA(12)/EMA(26) crossover bar chart at the bottom of the screen.
-
-**Kiosk hygiene, tuned for weak hardware.** This app is built to run unattended for weeks on low-power kiosk boxes, so a few things are deliberately conservative: WebSocket messages are sampled at the 1 Hz render cadence rather than parsed on arrival (busy streams arrive ~10x faster than the display paints); `#price` updates in place (persistent DOM nodes, only the sub-value that changed is touched) rather than being rebuilt from an HTML string on every tick, since it's close to the largest painted area on the whole screen; the render/localStorage cadences above favor fewer writes and repaints over sub-second precision; and the page reloads itself once a day at 4am local time to reset the JS heap and any browser-level memory fragmentation, regardless of how leak-free the app itself is.
+**Built to run unattended for weeks on weak hardware.** Text nodes are only touched when their value changes, the chart redraws only when its data, size or colours change, candles are saved on close and at most every 5 minutes, polling slows to once a minute while the page is hidden, and the page reloads itself daily at 4am local time.
 
 ---
 
-## Exchanges
+## Price Sources
 
-Switch via the `···` menu. Selection is persisted to `localStorage`.
+Pick one in **Settings → Price source**. All are plain REST requests from the browser.
 
-| Exchange | Feed | Pair |
+| Source | Pair | 24h change |
 |---|---|---|
-| Binance | WebSocket | BTC/USDT |
-| Bitstamp | WebSocket | BTC/USD |
-| Coinbase | WebSocket | BTC/USD |
-| Kraken | WebSocket v2 | BTC/USD |
-| OKX | WebSocket | BTC/USDT |
+| Binance, Gate.io, Bitkub | BTC/USDT | reported by the API |
+| Bitstamp | BTC/USD | reported by the API |
+| Bybit, Bitget, OKX | BTC/USDT | worked out from the price 24h ago |
+| Coinbase | BTC/USD | worked out from the price 24h ago |
+| Kraken | BTC/USDT | compared with Binance's price 24h ago (Kraken only reports today's UTC open) |
 
-Bitstamp's trade stream doesn't include a 24h change figure, and their REST ticker endpoint now sits behind bot-protection that blocks plain fetches — so its % change is instead derived from the app's own rolling price history rather than fetched live.
+**Configure sources…** adds any keyless HTTPS JSON API (up to 24 sources). Paths are dotted, with numbers for list positions, for example `result.list.0.lastPrice`. Sources can be tested, reordered and removed. Built-in ones can be reordered and have their paths edited, but not renamed, re-pointed or removed. An API that doesn't allow cross-origin requests can't be used from a web page.
 
-The same `···` menu has a **Display** section below the exchange list, letting you show/hide each metric independently — TX Fees, F&G Index, 24H % Change, CDC Strip. All four are visible by default; toggling doesn't close the menu, so you can flip several at once. Below that, a separate **Night Mode** section holds two more toggles — see [Clock & Night Mode](#clock--night-mode). All six choices are persisted to `localStorage` and restored on the next visit.
-
-On a short viewport, TX Fees and/or the CDC strip may fold away automatically to keep the price legible (see [Responsive folding](#responsive-folding)) — when that happens, their menu checkboxes go disabled with a tooltip rather than silently doing nothing.
+A failed request is retried after 1s, 2s, 4s … up to 60s.
 
 ---
 
@@ -75,57 +72,81 @@ On a short viewport, TX Fees and/or the CDC strip may fold away automatically to
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
-│ ···   NO ┆ LOW  MED  HIGH        ( F&G 38 )  ( 24H +6% )   ⛶   │
-│      0.4 ┆ 0.6  0.8   1                                        │
-│                                                                │
-│                      104,888.50                                │
-│                                                                │
-│  ▄▄ ▂▂ ██ ▃▃ ▅▅ ██ ▄▄ ▂▂ ▇▇ ▅▅ ▃▃ ██ ▆▆ ▂▂ ▄▄ ▇▇ ██ ▃▃ ▅▅ ▄▄  │
-│  21:37                                    WS-Status: ● live    │
+│ NO 0.4 LOW 0.6 MED 0.8 HIGH 1   21:37:05    F&G 38  Wed 16 Dec │
+├────────────────────────────────────────────────────────────────┤
+│ $104,888  (+6%)                                                │
+│ 98,120 ├──────────────────●─────────────────────────┤ 105,310  │
+│ [5m] 15m 30m 1h 4h 1d                      12h [24h] 7D 30D    │
+│ 105,310 ───────────────────────────────────────────────────    │
+│            candlestick chart                                   │
+│ - - - - - - - - - - - - 104,888 - - - - - - - - - - - - - -    │
+│  98,120 ───────────────────────────────────────────────────    │
+│  ▄▄ ▂▂ ██ ▃▃ ▅▅ ██ ▄▄ ▂▂ ▇▇ ▅▅ ▃▃ ██ ▆▆ ▂▂ ▄▄ ▇▇ ██ ▃▃ ▅▅ ▄▄   │
+├────────────────────────────────────────────────────────────────┤
+│ ● LIVE BINANCE  LOAD 01%  HEAP 00%  STORE 00%       settings ⛶ │
 └────────────────────────────────────────────────────────────────┘
-   └─ Bangkok clock                            └─ connection state
 ```
 
-**Top bar** — a single in-flow row, so nothing can overlap regardless of screen size:
+Every row can be switched off in settings, and the chart grows into the space.
 
-- **Left:** the `···` settings button, then the fee bar — four sat/vB tiers from mempool.space (`NO` split off by a divider from the `LOW`/`MED`/`HIGH` group), each tier a dim uppercase label above a bold orange value
-- **Right:** the **F&G** and **24H** pills, then the `⛶` fullscreen button. Each pill carries its own monospace label; F&G is coloured by quintile band (red → orange → yellow → light green → green), 24H is green `+` / red `−`. A Fear & Greed reading older than 48 hours renders dimmed with a dotted underline — a visible signal the refresh pipeline needs attention
+- **Price** is rounded to whole dollars. Its size is worked out from the number of digits (the font is fixed-width), so it never clips. *Large price* doubles it and drops the 24h change.
+- **Range bar** shows where the price sits between the 24h low and high.
+- **Feed status** is judged against the fetch interval: `LIVE` up to 2 intervals + 3s, then `STALE 45S` in amber, and red after 4 intervals + 30s.
+- **LOAD / HEAP / STORE** are the page's own busy time, JavaScript memory (Chromium only) and browser storage. A browser can't read the machine's real CPU or RAM.
+- `F` or the footer button toggles fullscreen.
 
-**Price** — the dominant element, sized off its own grid row rather than the whole viewport, so it fills whatever space the top bar and footer leave rather than overflowing them. The size is **derived from the digit count**, not from a fixed fraction of the row: `min(calc(100cqw / var(--price-em)), 120cqh)`, where `--price-em` is the string's width in em, computed from the `--price-chars` that `app.js` publishes on each render. Because JetBrains Mono is fixed-advance, counting characters *is* measuring the string, so the price spans the full row at any length from `9,999` to `9,999,999.99` with no measurement pass and no way to clip. The `cqh` term is only a guard for tall-and-narrow windows — in landscape the width term binds, which is the point of the formula. Decimals sit inline at 38% of the integer size, at 50% white.
+### Chart
 
-> The previous formula was `min(34cqw, 66cqh)`, which the height term always won in landscape (370px against the 586px the width offered), so the price was capped by leftover vertical space, ignored screen width entirely, and sat in ~45% of empty gutter. Don't reintroduce a fixed `cqw` term: it can't be both gap-free at six digits and clip-free at nine.
+Candle size and time range have buttons above the chart. Everything is also in settings.
 
-**CDC strip** — 30 daily EMA(12)/EMA(26) blocks on a centre line: bull bars grow up in green, bear bars hang down in red, bar height scaled by |EMA12 − EMA26| across the 30-day window, today's block at 40% opacity.
-
-**Footer** — Bangkok wall clock on the left (see [Clock & Night Mode](#clock--night-mode)), connection state on the right (static green dot when live, red while reconnecting).
-
-### Responsive folding
-
-The layout is container-query driven, so on a short or narrow screen it degrades by dropping the least important thing first, rather than by overflowing:
-
-| Container size | What changes |
+| Setting | Options |
 |---|---|
-| width ≤ 700px | F&G / 24H pills step down a size so the fee bar keeps its digits |
-| width ≤ 400px | pills step down again |
-| height ≤ 200px | CDC strip folds away |
-| height ≤ 160px | fee bar labels drop, the numbers stay |
-| height ≤ 120px | the whole fee bar folds away — price + pills + footer is the floor |
+| Candle size | 5m, 15m, 30m, 1h, 4h, 1d |
+| Time range | 12h, 24h, 7D, 30D |
+| Style | Red/Green, Black/White, Line |
 
-- Exponential backoff reconnect: 1s → 2s → 4s … capped at 16s
-- `F` key or the `⛶` button toggles fullscreen; `Esc` closes the menu
+The chart shows between 12 and 288 candles. Choosing a pair outside that moves the other setting to the nearest one that fits: 7D with 5m candles becomes 7D with 1h, and 1d candles over 24h becomes 1d over 30D. The candle still forming is drawn hollow.
+
+**CDC Action Zone** colours candles by EMA(12) / EMA(26) trend and draws both lines. It locks the chart to 1d candles over 30D, and restores your previous choice when switched off.
+
+| Colour | Meaning |
+|---|---|
+| Green | uptrend, price above the fast EMA |
+| Orange | uptrend, price slipped below the fast EMA |
+| Red | downtrend, price below the fast EMA |
+| Blue | downtrend, price back above the fast EMA |
+
+A green dot under a candle marks a buy signal and a red dot above one a sell signal: the first green or red candle after the opposite signal.
+
+**CDC strip** is the separate 30-day bar row under the chart, from `data/cdc.js`: bull bars grow up, bear bars hang down, height follows |EMA12 − EMA26|, today is at 40% opacity.
+
+### Short and narrow screens
+
+| Window | What changes |
+|---|---|
+| width ≤ 620px | fees move to their own row |
+| height ≤ 340px | CDC strip is hidden |
+| height ≤ 260px and width ≤ 620px | fees are hidden |
+| height ≤ 260px | candle size and time range buttons are hidden (still in settings) |
+| height ≤ 150px | range bar and fees are hidden |
+
+Settings says so when a row is hidden for this reason.
 
 ---
 
-## Clock & Night Mode
+## Clock, Night Mode & Brightness
 
-A wall clock sits in the bottom-left, **pinned to Asia/Bangkok** regardless of the kiosk machine's own timezone or locale — a kiosk box with an unconfigured system clock still shows the right time. It ticks once a minute (aligned to the minute boundary, not a 1Hz interval) and also drives the Night Mode schedule below, since both need the same "what hour is it in Bangkok" answer.
+The clock and date are **pinned to Asia/Bangkok**, whatever the machine's own timezone.
 
-**Night Mode** swaps the page's CSS custom-property palette to a red-only variant — the green and blue channels are zeroed outright rather than desaturated, matching red-light night-vision practice so a wall-mounted display doesn't light up a dark room. (The old SVG `feColorMatrix` filter on `<body>` was replaced by the palette swap because it forced the browser to composite and filter the entire viewport on every repaint.) Two independent toggles in the `···` menu's **Night Mode** section:
-
-| Toggle | Behaviour |
+| Setting | Behaviour |
 |---|---|
-| **Schedule 23:00–08:00** | Night Mode turns itself on and off on that Bangkok-time window (wrapping past midnight). Off by default. |
-| **Force Night Mode** | Holds Night Mode on regardless of the hour. Off by default. Wins over the schedule. |
+| **Brightness** | 1% to 100% |
+| **Night schedule** | Red-only screen from 23:00 to 08:00 Bangkok time. Off by default. |
+| **Force night mode** | Red-only screen at any hour |
+| **Night brightness** | 1%, 10%, 20% or 30%, used instead of Brightness while night mode is active |
+| **Night shift** | Off, Mild or Strong: less blue light. Night mode wins when both are on. |
+
+All of these recalculate the page's 16 colours (`palette.js`) instead of laying a filter or a dark overlay over the page, which would make the browser re-composite the whole screen on every update.
 
 ---
 
@@ -259,7 +280,7 @@ This only rewrites `data/cdc.js` when the blocks themselves changed, or the on-d
 
 ## Transaction Fees
 
-Four priority tiers (No / Low / Med / High) shown above the price, sourced from mempool.space's [`/api/v1/fees/mempool-blocks`](https://mempool.space/docs/api/rest#get-mempool-blocks-fees) — each projected block holds ~10 min of pending transactions, and the median fee at a given block depth becomes that tier:
+Four priority tiers (No / Low / Med / High) shown in the top bar, sourced from mempool.space's [`/api/v1/fees/mempool-blocks`](https://mempool.space/docs/api/rest#get-mempool-blocks-fees) — each projected block holds ~10 min of pending transactions, and the median fee at a given block depth becomes that tier:
 
 | Tier | Depth | ETA |
 |---|---|---|
@@ -276,7 +297,7 @@ This gives genuinely fractional sat/vB values, unlike the whole-number `/fees/re
 
 ## Fear & Greed Index (Ticker)
 
-Shown as a labelled pill in the top-right of the top bar (see [Display](#display)), coloured by quintile band (red → orange → yellow → light green → green). Unlike the Android widget (which uses the keyless alternative.me API), the ticker's reading comes from **CoinMarketCap**, which requires a private API key — so it's never fetched from the browser. Instead, a GitHub Actions workflow (`update-fng.yml`) fetches it server-side every 6 hours and commits the result to `data/fng.js`:
+Shown in the top bar (see [Display](#display)), coloured by quintile band (red → orange → yellow → light green → green). Unlike the Android widget (which uses the keyless alternative.me API), the ticker's reading comes from **CoinMarketCap**, which requires a private API key — so it's never fetched from the browser. Instead, a GitHub Actions workflow (`update-fng.yml`) fetches it server-side every 6 hours and commits the result to `data/fng.js`:
 
 1. **`localStorage`** — cached for 1 hour after last read
 2. **`data/fng.js`** — bundled snapshot committed by CI, refreshed 6-hourly
@@ -311,10 +332,13 @@ Both fetch scripts retry transient network failures with exponential backoff bef
 ## Testing
 
 ```bash
-npm test   # python3 -m unittest discover -s tests -t . -v
+npm test           # everything
+npm run test:js    # just the page logic
 ```
 
-A small stdlib-only suite (no `pytest`, no dependencies to install — both fetch scripts are stdlib-only by design, so the test runner matches):
+No dependencies to install: Node's built-in test runner for the page logic, Python's `unittest` for the fetch scripts.
+
+- **`tests/js/`** — candle building and gap repair, CDC zones, settings rules, source parsing and validation, palette conversion.
 
 - **`tests/test_ema.py`** — golden-vector tests for `fetch_cdc.py`'s EMA recurrence and its 30-block builder, against a frozen fixture (`tests/fixtures/ema_golden.json`) that is never regenerated from the implementation under test.
 - **`tests/test_freshness.py`** — tests for the `should_write()` commit-spam guard described above.
@@ -338,7 +362,7 @@ npx cap open android
 # 3. Build → Build APK(s) → app-debug.apk
 ```
 
-`npm run sync:android` stages `index.html`, `db.html`, `style.css`, `shared.js`, `app.js`, `assets/` and `data/` into the gitignored `www/` directory (Capacitor's `webDir`, per `capacitor.config.json`) and then runs `npx cap sync android`. It shares its file list with `npm run build` (below), so the Cloudflare Pages output and the Android bundle can't drift out of sync with each other — see [Deployment](#deployment).
+`npm run sync:android` stages `index.html`, `db.html`, `style.css`, the scripts, `assets/` and `data/` into the gitignored `www/` directory (Capacitor's `webDir`, per `capacitor.config.json`) and then runs `npx cap sync android`. It shares its file list with `npm run build` (below), so the Cloudflare Pages output and the Android bundle can't drift out of sync with each other — see [Deployment](#deployment).
 
 ### Release build
 
@@ -369,7 +393,7 @@ keytool -genkeypair -keystore android/btcticker-release.keystore \
 
 ## Deployment
 
-The web app has no build step of its own — `index.html`, `style.css`, `shared.js`, `app.js` and `db.html` are plain files you can open directly (see [Usage](#usage)). Three deployment targets share that source, each with its own packaging:
+The web app has no build step of its own — `index.html`, `db.html`, `style.css` and the scripts are plain files you can open directly (see [Usage](#usage)). Three deployment targets share that source, each with its own packaging:
 
 | Target | Command | Output | Notes |
 |---|---|---|---|
@@ -385,14 +409,20 @@ The web app has no build step of its own — `index.html`, `style.css`, `shared.
 
 ```
 btcticker/
-├── index.html              — ticker: top bar (menu + fee bar + F&G/24H pills + fullscreen), price, CDC strip, clock/status footer, Night Mode filter
-├── style.css               — layout, JetBrains Mono font, dark theme, container-query responsive folding
-├── shared.js               — logic shared by index.html and db.html: fetch-with-timeout, storage keys, F&G ramp/staleness, fee-tier derivation, CDC bar scaling (see its header comment for why it's a plain classic script)
-├── app.js                  — WebSocket client, localStorage history, clock/Night Mode, CDC/fees/F&G rendering
+├── index.html              — ticker page
+├── style.css               — layout, font, responsive rules
+├── shared.js               — logic shared with db.html: fetch-with-timeout, storage keys, F&G ramp/staleness, fee tiers, CDC bar scaling
+├── palette.js              — the 16 colours, night mode, night shift, brightness
+├── candles.js              — candle engine, gap repair, CDC Action Zone calculation
+├── sources.js              — price source list, JSON paths, validation
+├── settings.js             — settings rules, settings panel, source editor
+├── chart.js                — canvas chart
+├── app.js                  — wires it all together: polling, rendering, timers
 ├── db.html                 — dashboard: CDC stats + fee tiers + price history
 ├── fetch_cdc.py            — fetches daily OHLC from Kraken, writes data/cdc.js (only when it changed — see Data Refresh Pipeline)
 ├── fetch_fng.py            — fetches CoinMarketCap Fear & Greed index, writes data/fng.js (same write-guard)
-├── tests/                  — stdlib unittest suite for the two fetch scripts (`npm test`)
+├── tests/                  — test suites (`npm test`)
+│   ├── js/                 — page logic (Node's built-in test runner)
 │   ├── fixtures/ema_golden.json — frozen EMA/CDC-block golden vectors, shared with the Android test below
 │   ├── test_ema.py         — calc_ema() + block-builder golden-vector tests
 │   ├── test_freshness.py   — should_write() commit-spam guard tests
@@ -458,28 +488,31 @@ firefox --kiosk index.html
 
 | Key | Contents |
 |---|---|
-| `btcticker_v1_history` | Price snapshots (rolling 24 hr) |
-| `btcticker_v1_exchange` | Last selected exchange |
-| `btcticker_v2_fees` | Mempool fee tiers cache (60s TTL) — shared with the dashboard; written only when tiers change |
-| `btcticker_v1_visibility` | Per-metric show/hide preference: `fees`, `fng`, `change`, `cdc`, `nightSchedule`, `nightForce` (six keys) |
+| `btcticker_v2_settings` | All settings, as option indexes |
+| `btcticker_v2_sources` | Price source list and the selected one |
+| `btcticker_v2_candles_<seconds>` | Candles, one entry per candle size |
+| `btcticker_v2_fees` | Mempool fee tiers cache (60s TTL), shared with the dashboard |
+| `btcticker_v1_history` | Price snapshots for the dashboard (rolling 24h) |
+
+On the first v2 run, the exchange and show/hide choices from v1 (`btcticker_v1_exchange`, `btcticker_v1_visibility`) are carried over. The old keys are left in place.
 
 The older `btcticker_v1_cdc` and `btcticker_v1_fng` cache keys are no longer written: `data/cdc.js` and `data/fng.js` are always bundled and loaded before `app.js`, so the ticker reads the CDC blocks and F&G index straight from `window.LOCAL_CDC` / `window.LOCAL_FNG`.
 
-Pre-v1 unversioned keys (`btcticker_history`, `btcticker_exchange`) are migrated automatically on first load. `shared.js` (`window.BTC.keys`) is the single source of truth for every key name above — both `app.js` and `db.html` read them by reference rather than re-typing the strings.
+`shared.js` (`window.BTC.keys`) is the single source of truth for every key name.
 
 ---
 
 ## Font
 
-**JetBrains Mono**, self-hosted at two weights — `assets/jetbrains-mono-800.woff2` (the price and the pill values) and `assets/jetbrains-mono-400.woff2` (every label). No external font requests on load; both are preloaded ahead of `style.css`, the 800 first since it's the text that has to paint.
+**JetBrains Mono**, self-hosted at two weights — `assets/jetbrains-mono-800.woff2` (the price and the 24h change) and `assets/jetbrains-mono-400.woff2` (every label). No external font requests on load; both are preloaded ahead of `style.css`, the 800 first since it's the text that has to paint.
 
 Both files are subset to printable ASCII plus `…` and `—` (17.4 KB each, 35.0 KB total, against 13.7 KB for the single Bebas Neue file this replaced). `font-display: block` on both is deliberate — see `OPUS-PLAN.md`.
 
 A side benefit of the fallback chain being `ui-monospace, monospace`: SF Mono, Menlo and Roboto Mono all use the same 0.60 em advance, so if the woff2 never arrives the price still fits the row exactly rather than clipping. Under Bebas the fallback rendered 40–50% wider.
 
-One family covers the whole UI. The small labels (`#fees`, `#clock`, `#ws-status`, `.badge::before`, the menu, `#loading`) previously asked for generic `monospace`, which resolves to SF Mono on macOS and Roboto Mono in the car's WebView — so the kiosk never quite matched what development looked like. `db.html` is deliberately *not* included; it remains its own `system-ui` design system.
+One family covers the whole ticker page. `db.html` is deliberately *not* included; it remains its own `system-ui` design system.
 
-Two things are coupled to the choice of face and must move together: `--adv` in `.price-figure` (the digit advance, 0.60 em) and the `cqw` growth terms on `.badge`. A face with a different advance silently mis-fits the price; a wider one squeezes the fee bar, since `.topbar-right` doesn't shrink.
+The price size depends on the face: `--adv` in `#price-row` is its digit advance (0.60 em). A face with a different advance would mis-fit the price.
 
 ---
 
@@ -489,20 +522,24 @@ BTC Ticker has no backend of its own — every number on screen is fetched strai
 
 | Provider | Used for |
 |---|---|
-| [Binance](https://www.binance.com) | Live price stream (default exchange) and the Android widgets' REST ticker |
-| [Bitstamp](https://www.bitstamp.net) | Live price stream (24h change is derived locally, not fetched) |
-| [Coinbase](https://www.coinbase.com) | Live price stream (Advanced Trade WebSocket) |
-| [Kraken](https://www.kraken.com) | Live price stream + daily OHLC candles powering the CDC Action Zone |
-| [OKX](https://www.okx.com) | Live price stream |
+| [Binance](https://www.binance.com) | Default live price, all candle history, and the Android widgets' price |
+| [Kraken](https://www.kraken.com) | Live price, and the daily candles behind the CDC strip |
+| [Bybit](https://www.bybit.com), [Bitget](https://www.bitget.com), [Gate.io](https://www.gate.io), [Bitstamp](https://www.bitstamp.net), [Bitkub](https://www.bitkub.com), [Coinbase](https://www.coinbase.com), [OKX](https://www.okx.com) | Live price |
 | [mempool.space](https://mempool.space) | Transaction fee tiers, via their [mempool-blocks endpoint](https://mempool.space/docs/api/rest#get-mempool-blocks-fees) |
 | [CoinMarketCap](https://coinmarketcap.com) | Fear & Greed Index for the ticker (fetched server-side only, via a private API key) |
 | [Alternative.me](https://alternative.me/crypto/fear-and-greed-index/) | Fear & Greed Index for the Android widget (keyless, public endpoint) |
 
-None of these providers endorse or are affiliated with this project — they're credited here simply because this app couldn't exist without their free, public data. In return, BTC Ticker tries to be a good citizen of each API: requests are read-only, cached in `localStorage` before ever hitting the network again, polled on the slowest cadence that still feels live (60s–24h depending on the source), and WebSocket reconnects back off exponentially instead of hammering a dead connection.
+None of these providers endorse or are affiliated with this project — they're credited here simply because this app couldn't exist without their free, public data. In return, BTC Ticker tries to be a good citizen of each API: requests are read-only, only the selected source is polled, and failed requests back off exponentially.
 
 ---
 
 ## Changelog
+
+### v2 (unreleased)
+- **New ticker page**, ported from the ESP32 firmware's BTC app: candlestick chart (6 candle sizes, 4 ranges, 3 styles), CDC Action Zone, 24h range bar, date, large price, night shift, brightness, system monitor and a settings panel.
+- **Price sources**: Bybit, Bitget, Gate.io and Bitkub added, plus your own. Prices are polled over REST; the WebSocket code is gone.
+- The price is shown in whole dollars, without decimals.
+- **Fixed**: price history for the dashboard kept 24 days instead of 24 hours.
 
 ### v1.12.0
 - **Layout**: the fee bar moved from centre-top to the top-left (beside the `···` menu button); the F&G and 24H badges moved from below the price to the top-right (beside the fullscreen button) — both now live in a single in-flow `#topbar` row instead of absolutely-positioned overlays, so nothing can collide. CDC strip and the F&G/24H badges enlarged.

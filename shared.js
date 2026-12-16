@@ -25,7 +25,7 @@
     const ctrl = new AbortController();
     const tid  = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
-      const r = await fetch(url, { signal: ctrl.signal });
+      const r = await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return await r.json();
     } finally {
@@ -47,6 +47,9 @@
     fng:            'btcticker_v1_fng',
     visibility:     'btcticker_v1_visibility',
     fees:           'btcticker_v2_fees',
+    settings:       'btcticker_v2_settings',
+    sources:        'btcticker_v2_sources',
+    candles:        'btcticker_v2_candles_',   // + candle size in seconds
   });
 
   // ── price history (24h rolling snapshots) ───────────────
@@ -54,7 +57,7 @@
   // migration; the dashboard is read-only and keeps the legacy-key fallback
   // since it can't assume the ticker has ever run on this machine
   const history = BTC.history = {};
-  history.WINDOW_MS = 24 * BTC.DAY_MS;
+  history.WINDOW_MS = BTC.DAY_MS;
 
   history.load = function load() {
     try {

@@ -4,10 +4,11 @@
   "description": "Real-time BTC price ticker for kiosk display, with Android home-screen widgets via Capacitor",
   "main": "app.js",
   "scripts": {
-    "build:www": "rm -rf www && mkdir -p www && cp index.html db.html style.css shared.js app.js www/ && cp -r assets data www/",
+    "build:www": "rm -rf www && mkdir -p www && cp index.html db.html style.css shared.js palette.js candles.js sources.js settings.js chart.js app.js www/ && cp -r assets data www/",
     "build": "npm run build:www && rm -rf dist && cp -r www dist",
     "sync:android": "npm run build:www && npx cap sync android",
-    "test": "python3 -m unittest discover -s tests -t . -v"
+    "test": "npm run test:js && python3 -m unittest discover -s tests -t . -v",
+    "test:js": "node --test tests/js/*.test.js"
   },
   "repository": {
     "type": "git",

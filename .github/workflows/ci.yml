@@ -23,7 +23,10 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Run tests
+      - name: Run page logic tests
+        run: npm run test:js
+
+      - name: Run fetch script tests
         run: python3 -m unittest discover -s tests -t . -v
 
   versions:
