@@ -475,17 +475,19 @@ For kiosk / fullscreen display:
 
 ```bash
 # Chromium
-chromium-browser --kiosk --incognito index.html
+chromium-browser --kiosk index.html
 
 # Firefox
 firefox --kiosk index.html
 ```
 
-`install.sh` builds the full kiosk setup for Linux: a dedicated Firefox profile at `.firefox-kiosk/` (with low-memory / low-write prefs, no session restore, no disk cache), a launcher at `~/.local/bin/btcticker-kiosk`, and an XDG autostart entry. Re-running the script is idempotent; delete `.firefox-kiosk/` to reset the kiosk profile.
+`install.sh` builds the full kiosk setup for Linux: a dedicated Firefox profile at `.firefox-kiosk/` (with low-memory / low-write prefs, no session restore, no disk cache), a launcher at `~/.local/bin/btcticker-kiosk`, and an XDG autostart entry. With Chromium, the launcher uses your normal Chromium profile. Re-running the script is idempotent; delete `.firefox-kiosk/` to reset the kiosk profile.
 
 ---
 
 ## Local Storage Keys
+
+Everything here survives closing the browser and restarting the computer. Settings are lost only if the browser throws its storage away: a private or incognito window, or a "clear data on exit" option. They are also separate for each browser and each address, so the GitHub Pages site, the Cloudflare site and a local copy each keep their own.
 
 | Key | Contents |
 |---|---|
