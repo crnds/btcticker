@@ -9,7 +9,7 @@
 
 *Real-time BTC price ticker — static web app + Android APK, no server, no dependencies.*
 
-<img src="docs/hero.jpg" width="480" alt="BTC Ticker running on a wall-mounted display">
+<img src="docs/hero.png" width="720" alt="BTC Ticker showing the live Bitcoin price, 24-hour range, candlestick chart and CDC strip">
 
 *Works as a dedicated Bitcoin dashboard or always-on Bitcoin clock — mount any screen, open the browser, done.*
 
