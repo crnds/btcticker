@@ -362,7 +362,7 @@ npx cap open android
 # 3. Build → Build APK(s) → app-debug.apk
 ```
 
-`npm run sync:android` stages `index.html`, `db.html`, `style.css`, the scripts, `assets/` and `data/` into the gitignored `www/` directory (Capacitor's `webDir`, per `capacitor.config.json`) and then runs `npx cap sync android`. It shares its file list with `npm run build` (below), so the Cloudflare Pages output and the Android bundle can't drift out of sync with each other — see [Deployment](#deployment).
+`npm run sync:android` stages `index.html`, `db.html`, `style.css`, the scripts, `assets/` and `data/` into the gitignored `www/` directory (Capacitor's `webDir`, per `capacitor.config.json`) and then runs `npx cap sync android`. It shares its file list with `npm run build` (below), so the Cloudflare output and the Android bundle can't drift out of sync with each other — see [Deployment](#deployment).
 
 ### Release build
 
@@ -398,10 +398,10 @@ The web app has no build step of its own — `index.html`, `db.html`, `style.css
 | Target | Command | Output | Notes |
 |---|---|---|---|
 | **GitHub Pages** | none — serves the repo root directly | — | what [crnds.github.io/btcticker](https://crnds.github.io/btcticker) runs |
-| **Cloudflare Pages** | `npm run build` | `dist/` | build command `npm run build`, output directory `dist`, configured in the Cloudflare Pages dashboard |
+| **Cloudflare Workers** | `npx wrangler deploy` | `dist/` | runs automatically on push; settings are in `wrangler.jsonc`, which also runs `npm run build`. Wrangler is pinned in `package.json` so a new release can't break the build |
 | **Android APK** | `npm run sync:android` | `www/` → APK | `webDir` in `capacitor.config.json` is `www`, not `dist` — see [Building the Android APK](#building-the-android-apk) |
 
-`npm run build` exists purely for Cloudflare Pages: Cloudflare's build step installs `node_modules` (which includes a large `workerd` binary from the Capacitor tooling) before running the build command, and copying only the web assets into `dist/` keeps that out of the deployed asset bundle. Both `dist/` and `www/` are produced by the same `build:www` step, so they can never end up with a different file list between them.
+`npm run build` exists purely for Cloudflare: it copies only the web assets into `dist/`, which keeps `node_modules` and the rest of the repo out of the deployed site. Both `dist/` and `www/` are produced by the same `build:www` step, so they can never end up with a different file list between them.
 
 ---
 
@@ -454,6 +454,7 @@ btcticker/
 │       ├── FearGreedWidgetProvider.java   — Fear & Greed widget (2×1)
 │       └── BootReceiver.java              — reschedules alarms after reboot
 ├── capacitor.config.json   — Capacitor config (webDir: www)
+├── wrangler.jsonc          — Cloudflare Workers config (serves dist/)
 ├── package.json            — build/test scripts + Capacitor dependencies
 ├── package-lock.json
 └── CTD.MD                  — design notes for a possible ESP32/CYD firmware port
