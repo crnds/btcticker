@@ -92,7 +92,11 @@ mkdir -p "$HOME/.local/bin"
       # low-power boxes it's also worth manually A/B testing --disable-gpu —
       # whether software or GPU rasterization is faster depends entirely on
       # driver quality, so it isn't safe to force one way by default here
-      echo "exec \"$BROWSER\" --kiosk --incognito --disable-infobars --no-first-run \\"
+      #
+      # never add --incognito: it deletes localStorage on exit, so every setting
+      # would be lost at each restart. --hide-crash-restore-bubble keeps the
+      # "Restore pages?" popup away after a power cut
+      echo "exec \"$BROWSER\" --kiosk --hide-crash-restore-bubble --disable-infobars --no-first-run \\"
       echo "  --disable-background-networking --disable-sync --disable-extensions \\"
       echo "  --disable-features=Translate,TranslateUI --no-default-browser-check \"$FILE_URL\""
       ;;
