@@ -1,5 +1,7 @@
 # BTC Ticker Firmware for CYD (Cheap Yellow Display) — Project Brief
 
+> Written against the v1 web page (branch `v1`). The firmware has since been built, and the v2 page is ported back from it.
+
 ## Goal
 
 Port the four crucial metrics of the btcticker web app to a standalone firmware
@@ -110,7 +112,7 @@ cannot hold the CMC secret the web pipeline uses, so F&G switches provider.
 - **Kraken OHLC payload** (~100 daily candles) is fine, but slice to the last
   100 closes as the web app does.
 - **API churn:** keep each source behind a small interface so a provider swap
-  (e.g. Binance → Kraken) is a one-file change, like `EXCHANGES` in `app.js`.
+  (e.g. Binance → Kraken) is a one-file change, like `sources.js`.
 - **Burn-in:** ILI9341 is IPS-less TFT (no OLED burn-in risk), but auto-dim
   still extends backlight life.
 

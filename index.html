@@ -15,85 +15,100 @@
 <link rel="preload" href="assets/jetbrains-mono-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/jetbrains-mono-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<!-- mempool.space is a real cross-origin fetch, on load and every 60s -->
+<!-- both are fetched on load: the price + candles, and the fees -->
+<link rel="preconnect" href="https://api.binance.com" crossorigin>
 <link rel="preconnect" href="https://mempool.space" crossorigin>
-<!-- DNS only, not preconnect: Chrome doesn't pool WebSocket connections with
-     the HTTP connection pool, so a preconnected socket can't be adopted by the
-     WS handshake — only the DNS lookup is shared. Binance only: it's the
-     default exchange: a lookup for any of the other four is dead weight. -->
-<link rel="dns-prefetch" href="//stream.binance.com">
 </head>
 <body>
-<header id="topbar">
-<div class="topbar-side topbar-left">
-<nav id="menu">
-  <button id="menu-btn" class="icon-btn" aria-label="Settings menu" aria-haspopup="true" aria-expanded="false">
-    <svg width="20" height="5" viewBox="0 0 20 5" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="2.5" cy="2.5" r="2.5" fill="currentColor"/>
-      <circle cx="10"  cy="2.5" r="2.5" fill="currentColor"/>
-      <circle cx="17.5" cy="2.5" r="2.5" fill="currentColor"/>
-    </svg>
-  </button>
-  <ul id="menu-list">
-    <li><button data-exchange="binance">Binance</button></li>
-    <li><button data-exchange="bitstamp">Bitstamp</button></li>
-    <li><button data-exchange="coinbase">Coinbase</button></li>
-    <li><button data-exchange="kraken">Kraken</button></li>
-    <li><button data-exchange="okx">OKX</button></li>
-    <li class="menu-heading">Display</li>
-    <li><label class="menu-toggle"><input type="checkbox" data-toggle="fees" checked> TX Fees</label></li>
-    <li><label class="menu-toggle"><input type="checkbox" data-toggle="fng" checked> F&amp;G Index</label></li>
-    <li><label class="menu-toggle"><input type="checkbox" data-toggle="change" checked> 24H % Change</label></li>
-    <li><label class="menu-toggle"><input type="checkbox" data-toggle="cdc" checked> CDC Strip</label></li>
-    <li class="menu-heading">Night Mode</li>
-    <li><label class="menu-toggle"><input type="checkbox" data-toggle="nightSchedule"> Schedule 23:00–08:00</label></li>
-    <li><label class="menu-toggle"><input type="checkbox" data-toggle="nightForce"> Force Night Mode</label></li>
-    <li><a id="dashboard-link" href="db.html">GO TO DASHBOARD</a></li>
-  </ul>
-</nav>
-<section id="fees" aria-label="Recommended Bitcoin transaction fees in sat/vB">
-  <div class="fee-cell">
-    <span class="fee-label">No</span>
-    <span class="fee-val" id="fee-no">–</span>
+<header id="status-bar">
+  <section id="fees" aria-label="Recommended Bitcoin transaction fees in sat/vB">
+    <span class="fee"><span class="fee-label">No</span> <span class="fee-val" id="fee-no">–</span></span>
+    <span class="fee"><span class="fee-label">Low</span> <span class="fee-val" id="fee-low">–</span></span>
+    <span class="fee"><span class="fee-label">Med</span> <span class="fee-val" id="fee-med">–</span></span>
+    <span class="fee"><span class="fee-label">High</span> <span class="fee-val" id="fee-high">–</span></span>
+  </section>
+  <div id="clock"><span id="clock-hm">--:--</span><span id="clock-s"></span></div>
+  <div id="status-right">
+    <span id="fng" hidden><span class="fee-label">F&amp;G</span> <span id="fng-val"></span></span>
+    <span id="date"></span>
   </div>
-  <div class="fee-group">
-    <div class="fee-cell"><span class="fee-label">Low</span><span class="fee-val" id="fee-low">–</span></div>
-    <div class="fee-cell"><span class="fee-label">Med</span><span class="fee-val" id="fee-med">–</span></div>
-    <div class="fee-cell"><span class="fee-label">High</span><span class="fee-val" id="fee-high">–</span></div>
-  </div>
-</section>
-</div>
-<div class="topbar-side topbar-right">
-  <div class="badge-row">
-    <span id="price-fng" class="badge fng" data-label="F&amp;G" hidden></span>
-    <span id="price-chg" class="badge chg" data-label="24H" hidden></span>
-  </div>
-  <button id="fullscreen-btn" class="icon-btn" aria-label="Toggle fullscreen">
-    <svg id="fs-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M1 6V1H6M15 6V1H10M1 10V15H6M15 10V15H10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>
-  </button>
-</div>
 </header>
-<div id="loading" role="status" aria-live="polite"><span class="d">·</span><span class="d">·</span><span class="d">·</span></div>
-<main id="price">
-  <div class="price-content">
-    <div class="price-figure"><span id="price-int"></span><span class="dec">.<span id="price-dec"></span></span></div>
+<main>
+  <section id="price-row" aria-label="Bitcoin price">
+    <span id="price-figure"><span class="dollar">$</span><span id="price-val">--</span></span>
+    <span id="chip" class="idle">CONNECTING</span>
+  </section>
+  <section id="range-bar" aria-label="24 hour range">
+    <span id="range-low"></span>
+    <span id="range-track" hidden><span id="range-dot"></span></span>
+    <span id="range-high"></span>
+  </section>
+  <div id="chart-bar">
+    <div class="chart-picks" data-key="candleIv" role="group" aria-label="Candle size"></div>
+    <div class="chart-picks" data-key="range" role="group" aria-label="Time range"></div>
   </div>
+  <div id="chart-box">
+    <canvas id="chart" role="img" aria-label="Bitcoin price chart"></canvas>
+    <div id="chart-empty">
+      <span class="dots" id="chart-dots"><i></i><i></i><i></i></span>
+      <span id="chart-offline" hidden>OFFLINE — NO CACHED DATA</span>
+    </div>
+  </div>
+  <div id="cdc-strip" role="img" aria-label="CDC Action Zone"></div>
 </main>
-<div id="cdc-strip" role="img" aria-label="CDC Action Zone"></div>
-<div id="status-row">
-  <div id="clock"></div>
-  <div id="ws-status">
-    <span id="ws-pulse"></span>
-    <span id="ws-label">connecting…</span>
-  </div>
+<footer id="footer">
+  <span id="feed"><span id="feed-dot"></span><span id="feed-label">CONNECTING</span></span>
+  <svg id="net-icon" width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+    <path d="M1.5 5A10.6 10.6 0 0 1 16.5 5M4.2 7.9A6.8 6.8 0 0 1 13.8 7.9M6.8 10.6A3.1 3.1 0 0 1 11.2 10.6"/><circle cx="9" cy="12.6" r=".7" fill="currentColor"/>
+  </svg>
+  <span id="sysmon"><span id="sys-load"></span><span id="sys-heap"></span><span id="sys-store"></span></span>
+  <span class="footer-buttons">
+    <button id="settings-btn" class="icon-btn" aria-label="Settings" aria-haspopup="dialog">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/>
+      </svg>
+    </button>
+    <button id="fullscreen-btn" class="icon-btn" aria-label="Toggle fullscreen">
+      <svg id="fs-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M1 6V1H6M15 6V1H10M1 10V15H6M15 10V15H10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
+  </span>
+</footer>
+
+<div id="splash" role="status">
+  <span class="brand-mark" aria-hidden="true">B</span>
+  <span class="brand">BTC TICKER</span>
+  <span id="splash-status">Fetching market data</span>
+  <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
 </div>
-<!-- shared.js must load first and must stay a plain classic script — see its
-     own header comment for why. defer on all four preserves execution order
-     (data/cdc.js and data/fng.js still set their window globals before app.js
-     reads them), so first paint no longer waits on the script fetches. -->
+
+<dialog id="settings" aria-labelledby="settings-title">
+  <div class="panel-head">
+    <button type="button" id="settings-back" class="icon-btn" aria-label="Back to settings" hidden>
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>
+    </button>
+    <h2 id="settings-title">Settings</h2>
+    <button type="button" id="settings-close" class="icon-btn" aria-label="Close settings">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13"/></svg>
+    </button>
+  </div>
+  <div class="panel-body">
+    <div id="settings-list"></div>
+    <div id="source-editor" hidden></div>
+    <a id="dashboard-link" href="db.html">Go to dashboard</a>
+  </div>
+</dialog>
+
+<!-- classic scripts on purpose: the kiosk opens this page from file://, where
+     ES modules are blocked. shared.js must stay first, app.js last; defer keeps
+     that order. -->
 <script src="shared.js" defer></script>
+<script src="palette.js" defer></script>
+<script src="candles.js" defer></script>
+<script src="sources.js" defer></script>
+<script src="settings.js" defer></script>
+<script src="chart.js" defer></script>
 <script src="data/cdc.js" defer></script>
 <script src="data/fng.js" defer></script>
 <script src="app.js" defer></script>

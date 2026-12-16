@@ -1,0 +1,10 @@
+{
+  // Cloudflare Workers static site. Without this file every Cloudflare build
+  // guesses its setup with the newest Wrangler and serves the whole repo folder.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "btcticker",
+  "compatibility_date": "2026-12-08",
+  // builds dist/ here too, so it works whatever the dashboard's build command is
+  "build": { "command": "npm run build" },
+  "assets": { "directory": "./dist" }
+}
