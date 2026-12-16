@@ -535,7 +535,7 @@ None of these providers endorse or are affiliated with this project — they're 
 
 ## Changelog
 
-### v2 (unreleased)
+### v2.0.0
 - **New ticker page**, ported from the ESP32 firmware's BTC app: candlestick chart (6 candle sizes, 4 ranges, 3 styles), CDC Action Zone, 24h range bar, date, large price, night shift, brightness, system monitor and a settings panel.
 - **Price sources**: Bybit, Bitget, Gate.io and Bitkub added, plus your own. Prices are polled over REST; the WebSocket code is gone.
 - The price is shown in whole dollars, without decimals.
