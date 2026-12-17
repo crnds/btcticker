@@ -6,7 +6,6 @@
     <string name="custom_url_scheme">com.btcticker.app</string>
     <string name="widget_price_title">BTC Large</string>
     <string name="widget_cdc_title">CDC Large</string>
-    <string name="widget_cdc_label">CDC</string>
     <string name="widget_refresh">Refresh</string>
     <string name="widget_price_small_title">BTC Small</string>
     <string name="widget_cdc_small_title">CDC Small</string>

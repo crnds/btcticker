@@ -7,8 +7,8 @@
     android:targetCellWidth="1"
     android:targetCellHeight="1"
     android:label="@string/widget_price_small_title"
-    android:updatePeriodMillis="0"
-    android:initialLayout="@layout/widget_price_small"
+    android:updatePeriodMillis="3600000"
+    android:initialLayout="@layout/widget_canvas"
     android:widgetCategory="home_screen"
     android:resizeMode="none"
-    android:previewLayout="@layout/widget_price_small_preview" />
+    android:previewImage="@drawable/preview_price_small" />
