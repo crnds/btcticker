@@ -52,7 +52,7 @@ The page layout, chart and settings are a port of the BTC app from the ESP32 "CY
 
 ## Price Sources
 
-Pick one in **Settings → Price source**. All are plain REST requests from the browser.
+Pick one in **Page settings → Price source**. All are plain REST requests from the browser.
 
 | Source | Pair | 24h change |
 |---|---|---|
@@ -83,11 +83,11 @@ A failed request is retried after 1s, 2s, 4s … up to 60s.
 │  98,120 ───────────────────────────────────────────────────    │
 │  ▄▄ ▂▂ ██ ▃▃ ▅▅ ██ ▄▄ ▂▂ ▇▇ ▅▅ ▃▃ ██ ▆▆ ▂▂ ▄▄ ▇▇ ██ ▃▃ ▅▅ ▄▄   │
 ├────────────────────────────────────────────────────────────────┤
-│ ● LIVE BINANCE  LOAD 01%  HEAP 00%  STORE 00%       settings ⛶ │
+│ ● LIVE BINANCE  LOAD 01%  HEAP 00%  STORE 00%     page chart ⛶ │
 └────────────────────────────────────────────────────────────────┘
 ```
 
-Every row can be switched off in settings, and the chart grows into the space.
+The footer has two settings buttons. **Page settings** holds the price source, what shows on screen, brightness and night mode. **Chart settings** holds the candles, CDC Action Zone, the chart selector and the CDC strip. Every row can be switched off in one of them, and the chart grows into the space.
 
 - **Price** is rounded to whole dollars. Its size is worked out from the number of digits (the font is fixed-width), so it never clips. *Large price* doubles it and drops the 24h change.
 - **Range bar** shows where the price sits between the 24h low and high. Off by default.
@@ -97,7 +97,7 @@ Every row can be switched off in settings, and the chart grows into the space.
 
 ### Chart
 
-Candle size and time range have buttons above the chart. Everything is also in settings.
+Candle size and time range have buttons above the chart. Everything is also in **Chart settings**.
 
 | Setting | Options |
 |---|---|
@@ -127,7 +127,7 @@ A green dot under a candle marks a buy signal and a red dot above one a sell sig
 | width ≤ 620px | fees move to their own row |
 | height ≤ 340px | CDC strip is hidden |
 | height ≤ 260px and width ≤ 620px | fees are hidden |
-| height ≤ 260px | candle size and time range buttons are hidden (still in settings) |
+| height ≤ 260px | candle size and time range buttons are hidden (still in Chart settings) |
 | height ≤ 150px | range bar and fees are hidden |
 
 Settings says so when a row is hidden for this reason.
@@ -473,7 +473,7 @@ None of these providers endorse or are affiliated with this project — they're 
 ## Changelog
 
 ### v2.0.0
-- **New ticker page**, ported from the ESP32 firmware's BTC app: candlestick chart (6 candle sizes, 4 ranges, 3 styles), CDC Action Zone, 24h range bar, date, large price, night shift, brightness, system monitor and a settings panel.
+- **New ticker page**, ported from the ESP32 firmware's BTC app: candlestick chart (6 candle sizes, 4 ranges, 3 styles), CDC Action Zone, 24h range bar, date, large price, night shift, brightness, system monitor, and separate page and chart settings.
 - **Price sources**: Bybit, Bitget, Gate.io and Bitkub added, plus your own. Prices are polled over REST; the WebSocket code is gone.
 - The price is shown in whole dollars, without decimals.
 - **Fixed**: price history for the dashboard kept 24 days instead of 24 hours.

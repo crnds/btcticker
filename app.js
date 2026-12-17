@@ -496,7 +496,8 @@ const panel = BTC.settings.createPanel({
   getSources: () => STATE.sources,
   onSet, onSources, unavailable,
 });
-$('settings-btn').addEventListener('click', () => panel.open());
+$('settings-btn').addEventListener('click', () => panel.open('page'));
+$('chart-settings-btn').addEventListener('click', () => panel.open('chart'));
 
 // ── FULLSCREEN ────────────────────────────────────────────
 const EXPAND_D   = 'M1 6V1H6M15 6V1H10M1 10V15H6M15 10V15H10';
