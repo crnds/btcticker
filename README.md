@@ -29,9 +29,9 @@ Enable **Install unknown apps** in Android Settings, then open the APK to instal
 
 > Upgrading from v1.9.0 or earlier? Those builds were debug-signed; v1.10.0 is the first release-signed build, so Android requires a one-time **uninstall → reinstall** (widgets need re-adding). Future updates install in place.
 
-<img src="docs/widgets.jpg" width="480" alt="Android home screen showing four BTC widgets">
+<img src="docs/widgets.png" width="480" alt="The seven BTC widgets: price with candlestick chart, CDC strip, combined, Fear and Greed, and three small ones">
 
-*Four widgets on a single home screen: the wide BTC Large (top-left) shows the full price with last-fetch time and % change; the compact BTC Small (top-right) gives a square glanceable price; the Combined Small (bottom-left) combines price and a mini CDC strip in one cell; and the CDC Large (bottom-right) shows the full 30-day EMA crossover chart. All update independently and share a background cache.*
+*All seven widgets, in the same design as the ticker page.*
 
 ---
 
@@ -52,7 +52,7 @@ The page layout, chart and settings are a port of the BTC app from the ESP32 "CY
 
 ## Price Sources
 
-Pick one in **Settings → Price source**. All are plain REST requests from the browser.
+Pick one in **Page settings → Price source**. All are plain REST requests from the browser.
 
 | Source | Pair | 24h change |
 |---|---|---|
@@ -83,11 +83,11 @@ A failed request is retried after 1s, 2s, 4s … up to 60s.
 │  98,120 ───────────────────────────────────────────────────    │
 │  ▄▄ ▂▂ ██ ▃▃ ▅▅ ██ ▄▄ ▂▂ ▇▇ ▅▅ ▃▃ ██ ▆▆ ▂▂ ▄▄ ▇▇ ██ ▃▃ ▅▅ ▄▄   │
 ├────────────────────────────────────────────────────────────────┤
-│ ● LIVE BINANCE  LOAD 01%  HEAP 00%  STORE 00%       settings ⛶ │
+│ ● LIVE BINANCE  LOAD 01%  HEAP 00%  STORE 00%     page chart ⛶ │
 └────────────────────────────────────────────────────────────────┘
 ```
 
-Every row can be switched off in settings, and the chart grows into the space.
+The footer has two settings buttons. **Page settings** holds the price source, what shows on screen, brightness and night mode. **Chart settings** holds the candles, CDC Action Zone, the chart selector and the CDC strip. Every row can be switched off in one of them, and the chart grows into the space.
 
 - **Price** is rounded to whole dollars. Its size is worked out from the number of digits (the font is fixed-width), so it never clips. *Large price* doubles it and drops the 24h change.
 - **Range bar** shows where the price sits between the 24h low and high. Off by default.
@@ -97,7 +97,7 @@ Every row can be switched off in settings, and the chart grows into the space.
 
 ### Chart
 
-Candle size and time range have buttons above the chart. Everything is also in settings.
+Candle size and time range have buttons above the chart. Everything is also in **Chart settings**.
 
 | Setting | Options |
 |---|---|
@@ -127,7 +127,7 @@ A green dot under a candle marks a buy signal and a red dot above one a sell sig
 | width ≤ 620px | fees move to their own row |
 | height ≤ 340px | CDC strip is hidden |
 | height ≤ 260px and width ≤ 620px | fees are hidden |
-| height ≤ 260px | candle size and time range buttons are hidden (still in settings) |
+| height ≤ 260px | candle size and time range buttons are hidden (still in Chart settings) |
 | height ≤ 150px | range bar and fees are hidden |
 
 Settings says so when a row is hidden for this reason.
@@ -152,102 +152,34 @@ All of these recalculate the page's 16 colours (`palette.js`) instead of laying 
 
 ## Android Widgets
 
-Seven home screen widgets across three sizes. All show a live preview thumbnail in the widget picker, have an orange refresh button, and automatically reschedule their alarms after device reboot.
+Seven home screen widgets, drawn with the ticker page's colours, font (JetBrains Mono) and chart rules. Each has a refresh button, which turns amber while fetching, and reschedules itself after a reboot.
 
 | Widget | Size | Refresh | Data source |
 |---|---|---|---|
 | BTC Large | 2×1 | 10 min | Binance REST |
-| CDC Large | 2×1 | Daily | Kraken OHLC |
+| CDC Large | 2×1 | 6 h | Kraken OHLC |
 | BTC Small | 1×1 | 10 min | Binance REST |
-| CDC Small | 1×1 | Daily | Kraken OHLC |
+| CDC Small | 1×1 | 6 h | Kraken OHLC |
 | Combined Large | 2×1 | 10 min (CDC lazy) | Binance + Kraken |
 | Combined Small | 1×1 | 10 min (CDC lazy) | Binance + Kraken |
-| Fear & Greed | 2×1 | Daily | CoinMarketCap |
+| Fear & Greed | 2×1 | 6 h | alternative.me |
 
-### BTC Large (2×1)
+- **Time shown** is when the data was fetched: `14:05`, or `16 Dec` if that wasn't today. It is never an age like "5m ago", because a widget's text is only redrawn when it updates.
+- **Schedule**: these are minimums, since Android delays background work to save battery. CDC and Fear & Greed look every hour and fetch when their data is over 6 hours old, so a failed fetch is retried at the next look. If a phone's battery saver drops the app's alarms, Android's own widget update brings them back within 1 hour (price) or 6 hours.
+- **Offline**, widgets keep the last data and its time. The dot beside the time is green, or amber once a price is over 25 minutes old (12 hours for CDC and Fear & Greed).
 
-```
-┌──────────────────────────────────┐
-│ 104,888                        ↻ │
-│  at 23:24 (5m ago)          +6% │
-└──────────────────────────────────┘
-```
+| Widget | Shows |
+|---|---|
+| **BTC Large** | Price, 24h change, and 24 hours of 30-minute candles |
+| **BTC Small** | Price and 24h change |
+| **CDC Large / Small** | 30 days of EMA(12)/EMA(26): green up = bull, red down = bear, today at 40% opacity |
+| **Combined Large** | BTC Small and CDC Small side by side; the time is the price's |
+| **Combined Small** | 24h change, price and CDC strip. No room for a time, only the status dot |
+| **Fear & Greed** | [alternative.me](https://alternative.me/crypto/fear-and-greed-index/) index on a five-colour arc |
 
-Price autoscales to fill the full widget height. % change and last-fetch time (absolute 24hr clock + relative age) overlaid at bottom-right.
+The 2×1 widgets can be resized, and are redrawn sharp at the new size. `OFFLINE` appears only when nothing has ever loaded.
 
-### CDC Large (2×1)
-
-```
-┌──────────────────────────────────┐
-│ CDC · at 23:24 (3h ago)        ↻ │
-│ ▄▄▂▂██▃▃▅▅██▄▄▂▂▇▇▄▄▂▂██       │
-└──────────────────────────────────┘
-```
-
-30-day EMA(12)/EMA(26) crossover strip. Green bars = bull, red bars = bear, today's bar at 40% opacity. Refreshes once daily; falls back to cached data when offline.
-
-### BTC Small (1×1)
-
-```
-┌──────────────┐
-│           ↻  │
-│  104,888     │
-│         +6%  │
-└──────────────┘
-```
-
-Compact single-cell price widget. Same autoscaled price, % change overlaid bottom-right.
-
-### CDC Small (1×1)
-
-```
-┌──────────────┐
-│ CDC       ↻  │
-│ ▄▂█▃▅█▄▂▇▄  │
-│ ▅█▄▂▄█▅▂██  │
-└──────────────┘
-```
-
-CDC strip squeezed into a single cell — 30 bars with no gaps to fit the full history.
-
-### Combined Large (2×1)
-
-```
-┌─────────────────┬───────────────────────┐
-│                 │ CDC · at 23:24 (3h ago)│
-│    104,888      │ ▄▂█▃▅█▄▂▇▄          ↻ │
-│           +6%   │ ▅█▄▂▄█▅▂██            │
-└─────────────────┴───────────────────────┘
-```
-
-Combined widget — price on the left half, CDC strip on the right half, 50/50 split. Price refreshes every 10 minutes; CDC re-fetches only when the cache is older than 12 hours.
-
-### Combined Small (1×1)
-
-```
-┌──────────────┐
-│  104,888  ↻  │
-│         +6%  │
-├──────────────┤
-│ ▄▂█▃▅█▄▂▇▄  │
-└──────────────┘
-```
-
-Compact single-cell combined widget — price with % change in the top half, CDC strip in the bottom half, 50/50 vertical split. Price refreshes every 10 minutes; CDC re-fetches only when the cache is older than 12 hours.
-
-### Fear & Greed (2×1)
-
-```
-┌──────────────────────────────────┐
-│ Fear & Greed                   ↻ │
-│      ●                           │
-│   ██ ██ ██ ██ ██                 │
-│        15                        │
-│    Extreme fear                  │
-└──────────────────────────────────┘
-```
-
-Semicircular gauge with 5 colour-coded arc segments (red → orange → yellow → light green → green). A white dot marks the current value position on the arc. Fetches the [alternative.me Fear & Greed Index](https://alternative.me/crypto/fear-and-greed-index/) (keyless API) once daily; falls back to cached value when offline.
+**How they are drawn:** Android widgets can't load a custom font or draw a chart, so `WidgetCanvas.java` paints each one as a picture at its real size. Its colours are copied from `palette.js`; change both together. `android/app/src/main/assets/fonts/` holds the page's two font files converted to TTF.
 
 The value number is coloured by the same quintile bands as the arc:
 
@@ -442,9 +374,11 @@ btcticker/
 ├── android/                — Capacitor Android project (build APK in Android Studio)
 │   └── app/src/main/java/com/btcticker/app/
 │       ├── BaseWidgetProvider.java        — shared alarm/refresh/fetch plumbing
-│       ├── BinanceApi.java                — BTCUSDT ticker fetch + prefs cache
-│       ├── KrakenCdc.java                 — CDC blocks fetch/cache + strip renderer
-│       ├── Http.java                      — small HTTP response reader
+│       ├── WidgetCanvas.java              — draws every widget in the page's design
+│       ├── Feed.java                      — one cached data source: fetch, reuse, retry
+│       ├── BinanceFeed.java               — BTCUSDT price and 24h of candles
+│       ├── KrakenCdc.java                 — CDC blocks from Kraken daily candles
+│       ├── Http.java                      — small HTTP GET helper
 │       ├── PriceWidgetProvider.java       — BTC Large widget (2×1)
 │       ├── CdcWidgetProvider.java         — CDC Large widget (2×1)
 │       ├── PriceWidgetSmallProvider.java  — BTC Small widget (1×1)
@@ -539,10 +473,11 @@ None of these providers endorse or are affiliated with this project — they're 
 ## Changelog
 
 ### v2.0.0
-- **New ticker page**, ported from the ESP32 firmware's BTC app: candlestick chart (6 candle sizes, 4 ranges, 3 styles), CDC Action Zone, 24h range bar, date, large price, night shift, brightness, system monitor and a settings panel.
+- **New ticker page**, ported from the ESP32 firmware's BTC app: candlestick chart (6 candle sizes, 4 ranges, 3 styles), CDC Action Zone, 24h range bar, date, large price, night shift, brightness, system monitor, and separate page and chart settings.
 - **Price sources**: Bybit, Bitget, Gate.io and Bitkub added, plus your own. Prices are polled over REST; the WebSocket code is gone.
 - The price is shown in whole dollars, without decimals.
 - **Fixed**: price history for the dashboard kept 24 days instead of 24 hours.
+- **Android widgets** redrawn in the new design, with a candlestick chart on BTC Large. They show the real fetch time instead of an age that froze ("8s ago" for hours), retry CDC and Fear & Greed within hours instead of a day or more, recover if the phone drops their alarms, keep the last data visible while updating, and can be resized.
 
 ### v1.12.0
 - **Layout**: the fee bar moved from centre-top to the top-left (beside the `···` menu button); the F&G and 24H badges moved from below the price to the top-right (beside the fullscreen button) — both now live in a single in-flow `#topbar` row instead of absolutely-positioned overlays, so nothing can collide. CDC strip and the F&G/24H badges enlarged.

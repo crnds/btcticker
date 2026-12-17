@@ -6,9 +6,9 @@
     android:minHeight="64dp"
     android:minResizeWidth="110dp"
     android:minResizeHeight="64dp"
-    android:updatePeriodMillis="0"
-    android:initialLayout="@layout/widget_feargreed"
-    android:previewLayout="@layout/widget_feargreed_preview"
+    android:updatePeriodMillis="21600000"
+    android:initialLayout="@layout/widget_canvas"
+    android:previewImage="@drawable/preview_feargreed"
     android:label="@string/widget_feargreed_title"
     android:widgetCategory="home_screen"
-    android:resizeMode="horizontal" />
+    android:resizeMode="horizontal|vertical" />

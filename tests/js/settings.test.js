@@ -14,6 +14,12 @@ test('display defaults: full brightness, no night shift, range bar off', () => {
   assert.equal(st.rangeBar, 0);
 });
 
+test('every visible setting is in exactly one of the two panels', () => {
+  const groups = Object.values(S.PANELS).flatMap(p => [...p.groups]);
+  assert.equal(new Set(groups).size, groups.length);
+  assert.deepEqual([...new Set(S.ROWS.filter(r => !r.hidden).map(r => r.group))].sort(), [...groups].sort());
+});
+
 test('defaults match the firmware: 5m candles over 24h', () => {
   assert.equal(pair(S.defaults()), '5m/24h');
   assert.equal(S.visibleCount(S.defaults()), 288);

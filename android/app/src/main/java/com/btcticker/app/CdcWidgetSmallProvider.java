@@ -1,10 +1,7 @@
 package com.btcticker.app;
 
-import android.app.AlarmManager;
 import android.content.Context;
-import android.widget.RemoteViews;
-
-import java.util.List;
+import android.graphics.RectF;
 
 public class CdcWidgetSmallProvider extends BaseWidgetProvider {
 
@@ -13,30 +10,19 @@ public class CdcWidgetSmallProvider extends BaseWidgetProvider {
 
     @Override protected String actionRefresh()       { return ACTION_REFRESH; }
     @Override protected String actionManualRefresh() { return ACTION_MANUAL_REFRESH; }
-    @Override protected long   intervalMs()          { return AlarmManager.INTERVAL_DAY; }
+    @Override protected long   intervalMs()          { return SLOW_CHECK_MS; }
     @Override protected int    requestCodeBase()     { return 40; }
 
     @Override
-    protected RemoteViews buildPlaceholder(Context ctx, boolean manual) {
-        return label(ctx, manual ? "CDC · fetching…" : "CDC · –");
+    protected void fetch(Context ctx, boolean manual) {
+        KrakenCdc.FEED.refresh(ctx, manual ? 0 : Feed.SLOW_STALE_MS);
     }
 
     @Override
-    protected RemoteViews buildUpdate(Context ctx, boolean manual) {
-        List<KrakenCdc.Block> blocks = KrakenCdc.fetchOrCached(ctx, manual ? 0 : 60_000);
-        if (blocks == null) return label(ctx, "CDC · failed");
-
-        long updated = KrakenCdc.lastUpdate(ctx);
-        RemoteViews v = label(ctx, "CDC · " + (updated > 0 ? timeAgo(updated) : "–"));
-        v.setImageViewBitmap(R.id.widget_cdc_strip,
-            KrakenCdc.renderStrip(ctx, blocks, 50, 36, 0f, 1f, 1f));
-        return v;
+    protected void draw(Context ctx, WidgetCanvas g) {
+        g.header("CDC", g.pad, KrakenCdc.FEED.updatedAt(ctx), KrakenCdc.FEED.isFresh(ctx, SLOW_OLD_MS));
+        g.strip(new RectF(g.pad, WidgetCanvas.BELOW_HEADER, g.w - g.pad, g.h - g.pad), KrakenCdc.blocks(ctx));
     }
 
-    private RemoteViews label(Context ctx, String text) {
-        RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_cdc_small);
-        v.setTextViewText(R.id.widget_cdc_label, text);
-        v.setOnClickPendingIntent(R.id.widget_cdc_refresh_btn, manualRefreshIntent(ctx));
-        return v;
-    }
+    @Override protected String describe(Context ctx) { return describeCdc(ctx); }
 }

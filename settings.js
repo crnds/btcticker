@@ -12,18 +12,22 @@
   const OFF_ON = ['Off', 'On'];
   const HOUR = 3600;
 
+  // one footer button each; the groups appear in this order
+  settings.PANELS = {
+    page:  { title: 'Page settings',  groups: ['Price', 'Show on screen', 'Brightness and night'] },
+    chart: { title: 'Chart settings', groups: ['Candles', 'Around the chart'] },
+  };
+
   // values[] runs parallel to options[]
   const ROWS = settings.ROWS = [
-    // panel order: what people change most comes first (the firmware's own order
-    // starts with device settings, which buried the chart options)
-    { key: 'candleIv', group: 'Chart', label: 'Candle size', desc: 'Time covered by each candle.',
+    { key: 'candleIv', group: 'Candles', label: 'Candle size', desc: 'Time covered by each candle.',
       options: ['5m', '15m', '30m', '1h', '4h', '1d'],   // also Binance's interval names
       values: [300, 900, 1800, HOUR, 4 * HOUR, 24 * HOUR], def: 0 },
-    { key: 'range', group: 'Chart', label: 'Time range', desc: 'Total time shown on the chart.',
+    { key: 'range', group: 'Candles', label: 'Time range', desc: 'Total time shown on the chart.',
       options: ['12h', '24h', '7D', '30D'], values: [12 * HOUR, 24 * HOUR, 7 * 24 * HOUR, 30 * 24 * HOUR], def: 1 },
-    { key: 'style', group: 'Chart', label: 'Chart style', desc: 'Candle colors, monochrome, or a line.',
+    { key: 'style', group: 'Candles', label: 'Chart style', desc: 'Candle colors, monochrome, or a line.',
       options: ['Red/Green', 'Black/White', 'Line'], values: ['rg', 'bw', 'line'], def: 0 },
-    { key: 'cdcZone', group: 'Chart', label: 'CDC Action Zone', desc: 'Colors candles by 12/26 EMA trend. Sets candle size to 1d and time range to 30D while on. Not drawn on the line chart.', options: OFF_ON, def: 0 },
+    { key: 'cdcZone', group: 'Candles', label: 'CDC Action Zone', desc: 'Colors candles by 12/26 EMA trend. Sets candle size to 1d and time range to 30D while on. Not drawn on the line chart.', options: OFF_ON, def: 0 },
 
     { key: 'priceIv', group: 'Price', label: 'Price fetch', desc: 'How often the price is fetched.',
       options: ['1s', '5s', '10s', '1m', '5m'], values: [1000, 5000, 10_000, 60_000, 300_000], def: 0 },
@@ -31,9 +35,9 @@
     { key: 'change', group: 'Price', label: '24h change', desc: 'Percent change next to the price.', options: OFF_ON, def: 1 },
 
     { key: 'showPrice', group: 'Show on screen', label: 'Price', desc: 'The live price and 24h change.', options: OFF_ON, def: 1 },
-    { key: 'chartBar', group: 'Show on screen', label: 'Chart selector', desc: 'Candle size and time range buttons above the chart.', options: OFF_ON, def: 1 },
+    { key: 'chartBar', group: 'Around the chart', label: 'Chart selector', desc: 'Candle size and time range buttons above the chart.', options: OFF_ON, def: 1 },
     { key: 'rangeBar', group: 'Show on screen', label: 'Range bar', desc: 'Where the price sits between the 24h low and high.', options: OFF_ON, def: 0 },
-    { key: 'cdcStrip', group: 'Show on screen', label: 'CDC strip', desc: '30-day trend bars under the chart.', options: OFF_ON, def: 1 },
+    { key: 'cdcStrip', group: 'Around the chart', label: 'CDC strip', desc: '30-day trend bars under the chart.', options: OFF_ON, def: 1 },
     { key: 'showClock', group: 'Show on screen', label: 'Clock', desc: 'Bangkok time in the top bar.', options: OFF_ON, def: 1 },
     { key: 'showDate', group: 'Show on screen', label: 'Date', desc: 'Date in the top bar.', options: OFF_ON, def: 1 },
     { key: 'fees', group: 'Show on screen', label: 'TX fees', desc: 'Bitcoin network fees in sat/vB.', options: OFF_ON, def: 1 },
@@ -154,6 +158,8 @@
     const editView = dialog.querySelector('#source-editor');
     const title    = dialog.querySelector('#settings-title');
     const backBtn  = dialog.querySelector('#settings-back');
+    const dashboard = dialog.querySelector('#dashboard-link');
+    let panel = settings.PANELS.page;
     let draft = null;   // sources being edited; nothing is live until Save
 
     function show(view) {
@@ -161,7 +167,8 @@
       listView.hidden = editing;
       editView.hidden = !editing;
       backBtn.hidden = !editing;
-      title.textContent = editing ? 'Price sources' : 'Settings';
+      title.textContent = editing ? 'Price sources' : panel.title;
+      dashboard.hidden = editing || panel !== settings.PANELS.page;
       dialog.querySelector('.panel-body').scrollTop = 0;
       if (!editing) draft = null;
     }
@@ -211,8 +218,7 @@
     // and range, CDC Action Zone); focus is put back by id
     function renderList() {
       const focusId = dialog.contains(document.activeElement) ? document.activeElement.id : '';
-      const groups = [...new Set(ROWS.filter(r => !r.hidden).map(r => r.group))];
-      listView.replaceChildren(...groups.map(g => el('section', { class: 'set-group' },
+      listView.replaceChildren(...panel.groups.map(g => el('section', { class: 'set-group' },
         el('h3', { textContent: g }),
         g === 'Price' ? sourceRow() : null,
         ...ROWS.filter(r => r.group === g).map(row))));
@@ -337,7 +343,7 @@
     dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
 
     return {
-      open() { show(listView); renderList(); dialog.showModal(); },
+      open(name) { panel = settings.PANELS[name]; show(listView); renderList(); dialog.showModal(); },
     };
   };
 })(window);
